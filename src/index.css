@@ -231,6 +231,44 @@ body {
   background: transparent !important;
 }
 
+/* Heading scale. BlockNote's defaults (3em / 2em / 1.3em / 1em) are too big
+   for notes and the steps are uneven; this keeps an even, calmer ratio.
+   --prev-level is used while a block changes type, so it follows the same scale. */
+.note-editor [data-content-type="heading"],
+.note-editor [data-prev-level="1"] {
+  --level: 1.75em;
+  --prev-level: 1.75em;
+}
+.note-editor [data-content-type="heading"][data-level="2"],
+.note-editor [data-prev-level="2"] {
+  --level: 1.45em;
+  --prev-level: 1.45em;
+}
+.note-editor [data-content-type="heading"][data-level="3"],
+.note-editor [data-prev-level="3"] {
+  --level: 1.2em;
+  --prev-level: 1.2em;
+}
+.note-editor [data-content-type="heading"][data-level="4"],
+.note-editor [data-prev-level="4"] {
+  --level: 1.08em;
+  --prev-level: 1.08em;
+}
+.note-editor [data-content-type="heading"][data-level="5"],
+.note-editor [data-prev-level="5"] {
+  --level: 1em;
+  --prev-level: 1em;
+}
+.note-editor [data-content-type="heading"][data-level="6"],
+.note-editor [data-prev-level="6"] {
+  --level: 0.95em;
+  --prev-level: 0.95em;
+}
+
+.note-editor .bn-block-content[data-content-type="heading"] {
+  line-height: 1.3;
+}
+
 /* Ensure empty blocks or specific text elements also inherit correct color */
 .note-editor .bn-block-content {
   color: var(--text);
