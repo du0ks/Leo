@@ -6,6 +6,7 @@ import { BlockNoteView } from '@blocknote/mantine';
 import { useCallback, useRef, useMemo, useEffect } from 'react';
 import type { Block, PartialBlock } from '@blocknote/core';
 import { useUIStore } from '../../stores/uiStore';
+import { normalizePastedMarkdown } from '../../lib/pasteMarkdown';
 
 interface NoteEditorProps {
     noteId: string;
@@ -36,9 +37,36 @@ export function NoteEditor({ noteId, content, onChange, editable = true }: NoteE
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
+    // Set by Ctrl/Cmd+Shift+V: the paste that follows goes in as plain text,
+    // without any Markdown conversion.
+    const plainPasteAtRef = useRef(0);
+
     const editor = useCreateBlockNote({
         initialContent,
+        pasteHandler: ({ event, editor, defaultPasteHandler }) => {
+            const plainRequested = Date.now() - plainPasteAtRef.current < 1000;
+            plainPasteAtRef.current = 0;
+            if (plainRequested) {
+                const text = event.clipboardData?.getData('text/plain');
+                if (text) {
+                    editor.pasteText(text);
+                    return true;
+                }
+            }
+            return defaultPasteHandler();
+        },
     });
+
+    // Every Markdown paste path of BlockNote ends in pasteMarkdown, so clean
+    // the text there: --- / === lines become dividers, not headings.
+    useEffect(() => {
+        const original = editor.pasteMarkdown;
+        editor.pasteMarkdown = (markdown: string) =>
+            original.call(editor, normalizePastedMarkdown(markdown));
+        return () => {
+            editor.pasteMarkdown = original;
+        };
+    }, [editor]);
 
     // BlockNote may emit normalization transactions right after mount. Saving
     // those would bump the note (and could overwrite newer content from another
@@ -69,6 +97,11 @@ export function NoteEditor({ noteId, content, onChange, editable = true }: NoteE
     // Intercept Backspace & Enter
     const handleKeyDownCapture = useCallback((e: React.KeyboardEvent<HTMLDivElement>) => {
         if (!editor) return;
+
+        if ((e.ctrlKey || e.metaKey) && e.shiftKey && (e.key === 'v' || e.key === 'V')) {
+            plainPasteAtRef.current = Date.now();
+            return;
+        }
 
         if (e.key === 'Backspace') {
             try {
